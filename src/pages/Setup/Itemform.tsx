@@ -20,36 +20,61 @@ import {
 import "./ItemForm.css";
 import { useAdminTheme } from "../../admin-theme/AdminThemeContext";
 import toast from "react-hot-toast";
-import api, { baseURL } from "../../services/api";
+import api from "../../services/api";
 
 // ────────────────────────────────────────────────────────────────────────
 // Constants & Helpers for Image Handling
 // ────────────────────────────────────────────────────────────────────────
-const IMAGE_BASE_URL = `${baseURL}/getimage`;
+// Image API endpoint provided for the ERP Azure image storage.
+const IMAGE_BASE_URL = "https://erp.sculptortechpvtltd.com/api/getimage";
 
+/**
+ * Normalize the image value saved in the item record.
+ * Example input: /sculpt-erp/items/424/424_profile1.png
+ * Result:        /sculpt-erp/items/424/424_profile1.png
+ */
 const extractRelativePath = (url: string | null): string | null => {
   if (!url) return null;
   if (url.startsWith("data:")) return url;
-  if (url.startsWith("/")) return url;
 
   try {
-    const parsed = new URL(url);
-    let path = parsed.pathname;
-    if (path.startsWith("/erpsystem")) {
-      path = path.substring("/erpsystem".length);
-    }
-    return path || "/";
+    const parsed = new URL(url, window.location.origin);
+    return parsed.pathname || null;
   } catch {
-    return `/${url}`;
+    return url.startsWith("/") ? url : `/${url}`;
   }
 };
 
-const getImageUrl = (path: string | null): string | null => {
+/**
+ * Build the image endpoint URL expected by the ERP API.
+ * /sculpt-erp/items/424/424_profile1.png becomes:
+ * /api/getimage/items/424/424_profile1.png?location=azure
+ */
+const getImageUrl = (imagePath: string | null): string | null => {
+  if (!imagePath) return null;
+  if (imagePath.startsWith("data:")) return imagePath;
+
+  let path = imagePath.trim();
+
+  // If the database contains a full URL, use only its pathname because
+  // images must be served through the ERP getimage endpoint.
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      path = new URL(path).pathname;
+    } catch {
+      return null;
+    }
+  }
+
+  // Remove prefixes that are not part of the getimage route.
+  path = path.replace(/^\/api\/getimage\//i, "");
+  path = path.replace(/^\/sculpt-erp\//i, "");
+  path = path.replace(/^\/+/, "");
+
   if (!path) return null;
-  if (path.startsWith("data:")) return path;
-  if (path.startsWith("http")) return path;
-  const relativePath = path.startsWith("/") ? path : `/${path}`;
-  return `${IMAGE_BASE_URL}${relativePath}`;
+
+  const query = "location=azure";
+  return `${IMAGE_BASE_URL}/${path}${path.includes("?") ? "&" : "?"}${query}`;
 };
 
 // ────────────────────────────────────────────────────────────────────────
@@ -529,9 +554,47 @@ function ImageUpload({
   return (
     <div className="itf-image-upload-container">
       {displayImage ? (
-        <div className="itf-image-preview-wrapper">
-          <div className="itf-image-preview">
-            <img src={displayImage} alt="Item" className="itf-image-preview-img" />
+        <div
+          className="itf-image-preview-wrapper"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: "10px",
+            width: "100%",
+            maxWidth: "220px",
+          }}
+        >
+          <div
+            className="itf-image-preview"
+            style={{
+              width: "180px",
+              height: "180px",
+              maxWidth: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              borderRadius: "10px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              boxSizing: "border-box",
+            }}
+          >
+            <img
+              src={displayImage}
+              alt="Item"
+              className="itf-image-preview-img"
+              style={{
+                display: "block",
+                width: "100%",
+                height: "100%",
+                maxWidth: "100%",
+                maxHeight: "100%",
+                objectFit: "contain",
+                objectPosition: "center",
+              }}
+            />
           </div>
           <div className="itf-image-actions">
             <button
