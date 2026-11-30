@@ -2555,8 +2555,6 @@ interface SidebarProps {
 
 
 
-
-
 interface MenuItem {
   title: string;
   icon: JSX.Element;

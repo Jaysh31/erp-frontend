@@ -43,6 +43,7 @@ interface Product {
   id: string;
   itemCode: string;
   itemName: string;
+  image?: string | null;
   hsn: string;
   description: string;
   unit: string;
@@ -74,6 +75,7 @@ interface SalesOrderItem {
   id: string;
   itemCode: string;
   itemName: string;
+  image?: string | null;
   hsn: string;
   quantity: number;
   rate: number;
@@ -178,6 +180,7 @@ interface SalesOrderApiRecord {
     id?: number;
     item_code?: string;
     item_name?: string;
+    image?: string | null;
     hsn?: string;
     qty?: number;
     rate?: number;
@@ -232,6 +235,7 @@ interface QuotationApiRecord {
     id?: number;
     item_code?: string;
     item_name?: string;
+    image?: string | null;
     hsn?: string;
     qty?: number;
     rate?: number;
@@ -265,6 +269,19 @@ interface InventoryApiRecord {
   company?: string;
 }
 
+
+const ITEM_IMAGE_BASE_URL = 'https://erp.sculptortechpvtltd.com/api/getimage';
+
+const getItemImageUrl = (imagePath?: string | null): string => {
+  if (!imagePath) return '';
+  let path = String(imagePath).trim();
+  if (!path) return '';
+  path = path.replace(/^https?:\/\/[^/]+/i, '');
+  path = path.replace(/^\/api\/getimage\//i, '');
+  path = path.replace(/^\/sculpt-erp\//i, '');
+  path = path.replace(/^\/+/, '');
+  return `${ITEM_IMAGE_BASE_URL}/${path}?location=azure`;
+};
 
 const preventWheelChange = (e: React.WheelEvent<HTMLInputElement>) => {
   e.currentTarget.blur();
@@ -445,14 +462,19 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
             }}
             onMouseEnter={() => setHighlightedIndex(index)}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary, #0f172a)' }}>{option.itemCode}</span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary, #64748b)', marginLeft: '8px', textAlign: 'right' }}>
-                ₹{option.rate}
-              </span>
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary, #94a3b8)', marginTop: '2px' }}>
-              {option.itemName} | HSN: {option.hsn || '-'} | Tax: {option.tax || 0}%
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ width: 42, height: 42, flex: '0 0 42px', borderRadius: 6, border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--layout-bg, #f8fafc)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {option.image ? <img src={getItemImageUrl(option.image)} alt={option.itemName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <FaBox size={16} style={{ color: 'var(--text-secondary, #94a3b8)' }} />}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary, #0f172a)' }}>{option.itemCode}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary, #64748b)', whiteSpace: 'nowrap' }}>₹{option.rate}</span>
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary, #94a3b8)', marginTop: '3px' }}>
+                  {option.itemName} | HSN: {option.hsn || '-'} | Tax: {option.tax || 0}%
+                </div>
+              </div>
             </div>
           </div>
         ))
@@ -1171,6 +1193,7 @@ const QuickAddCustomerModal: React.FC<QuickAddCustomerModalProps> = ({
           </div>
         </form>
       </div>
+
     </div>
   );
 };
@@ -1716,6 +1739,7 @@ export default function CreateSalesOrder() {
   const [products, setProducts] = useState<Product[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [isLoadingItems, setIsLoadingItems] = useState<boolean>(false);
+  const [imagePreview, setImagePreview] = useState<{ src: string; name: string } | null>(null);
 
   const [, setQuotations] = useState<QuotationApiRecord[]>([]);
   const [loadingQuotations, setLoadingQuotations] = useState(false);
@@ -1937,6 +1961,7 @@ export default function CreateSalesOrder() {
           id: item.id?.toString() || item.name || '',
           itemCode: item.item_code || item.name || '',
           itemName: item.item_name || '',
+          image: item.image || null,
           hsn: item.HSN || item.hsn || '',
           description: item.description || item.item_name || '',
           unit: item.stock_uom || 'Nos',
@@ -2004,6 +2029,7 @@ export default function CreateSalesOrder() {
           id: item.id?.toString() || item.name || '',
           itemCode: item.item_code || item.name || '',
           itemName: item.item_name || '',
+          image: item.image || null,
           hsn: item.HSN || item.hsn || '',
           description: item.description || item.item_name || '',
           unit: item.stock_uom || 'Nos',
@@ -2091,6 +2117,17 @@ export default function CreateSalesOrder() {
   useEffect(() => {
     fetchItemMaster();
   }, []);
+
+  useEffect(() => {
+    if (!Object.keys(itemMasterMap).length) return;
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((row) => row.image ? row : ({
+        ...row,
+        image: itemMasterMap[row.itemCode?.toUpperCase()]?.image || null,
+      })),
+    }));
+  }, [itemMasterMap]);
 
   const getStockStatus = (itemCode: string, quantity: number): { status: StockStatus; availableQty?: number } => {
     if (!itemCode) return { status: undefined };
@@ -2557,6 +2594,7 @@ export default function CreateSalesOrder() {
             id: String(idx + 1),
             itemCode,
             itemName: it.item_name || '',
+            image: (it as any).image || itemMasterMap[itemCode.toUpperCase()]?.image || null,
             hsn: it.hsn || '',
             quantity,
             rate,
@@ -2831,6 +2869,7 @@ export default function CreateSalesOrder() {
           ...currentItem,
           itemCode: product.itemCode,
           itemName: product.itemName || '',
+          image: product.image || null,
           hsn: product.hsn || '',
           quantity,
           rate,
@@ -3725,6 +3764,7 @@ export default function CreateSalesOrder() {
                 <tr>
                   <th className="ndc-col-sno">#</th>
                   <th className="ndc-col-code">Item Code <span className="so-required">*</span></th>
+                  <th style={{ minWidth: 88, textAlign: 'center' }}>Item Image</th>
                   <th className="ndc-col-name">Item Name <span className="so-required">*</span></th>
                   <th className="ndc-col-hsn">HSN</th>
                   <th className="ndc-col-qty">Qty <span className="so-required">*</span></th>
@@ -3752,6 +3792,15 @@ export default function CreateSalesOrder() {
                         stockInfo={{ status: item.stockStatus, availableQty: item.availableQty }}
                         disabled={isViewMode}
                       />
+                    </td>
+                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px' }} data-label="Item Image">
+                      {item.image ? (
+                        <button type="button" onClick={() => setImagePreview({ src: getItemImageUrl(item.image), name: item.itemName || item.itemCode })}
+                          title="Click to view full image" aria-label={`View image of ${item.itemName || item.itemCode}`}
+                          style={{ width: 54, height: 54, padding: 3, border: '1px solid var(--border-color, #e2e8f0)', borderRadius: 7, background: 'var(--card-bg, #fff)', cursor: 'zoom-in', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <img src={getItemImageUrl(item.image)} alt={item.itemName || item.itemCode} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                        </button>
+                      ) : <div style={{ width: 54, height: 54, margin: '0 auto', border: '1px dashed var(--border-color, #cbd5e1)', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary, #94a3b8)', fontSize: 9 }}>No image</div>}
                     </td>
                     <td className="so-col-name">
                       <input
@@ -3886,6 +3935,15 @@ export default function CreateSalesOrder() {
                       stockInfo={{ status: item.stockStatus, availableQty: item.availableQty }}
                       disabled={isViewMode}
                     />
+                  </div>
+                  <div className="so-mobile-product-field">
+                    <label className="so-mobile-product-label">Item Image</label>
+                    {item.image ? (
+                      <button type="button" onClick={() => setImagePreview({ src: getItemImageUrl(item.image), name: item.itemName || item.itemCode })}
+                        style={{ width: 58, height: 58, padding: 3, border: '1px solid var(--border-color, #e2e8f0)', borderRadius: 7, background: 'var(--card-bg, #fff)', cursor: 'zoom-in' }}>
+                        <img src={getItemImageUrl(item.image)} alt={item.itemName || item.itemCode} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                      </button>
+                    ) : <div className="so-mobile-product-value">No image</div>}
                   </div>
                   <div className="so-mobile-product-field">
                     <label className="so-mobile-product-label">Item Name <span className="so-required">*</span></label>
@@ -4188,6 +4246,24 @@ export default function CreateSalesOrder() {
           </button>
         )}
       </div>
+      {imagePreview && (
+        <div onClick={() => setImagePreview(null)} role="presentation"
+          style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(15, 23, 42, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <div role="dialog" aria-modal="true" aria-label={`${imagePreview.name} image preview`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ position: 'relative', width: 'min( min(900px, 92vw), 92vw)', height: 'min(760px, 88vh)', background: '#fff', borderRadius: 12, padding: 18, boxShadow: '0 24px 80px rgba(0,0,0,.35)', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <strong style={{ color: '#0f172a', fontSize: 14 }}>{imagePreview.name}</strong>
+              <button type="button" onClick={() => setImagePreview(null)} aria-label="Close image preview"
+                style={{ border: 0, background: '#f1f5f9', color: '#334155', borderRadius: 7, width: 32, height: 32, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><FaTimes /></button>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src={imagePreview.src} alt={imagePreview.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            </div>
+            <div style={{ textAlign: 'center', color: '#64748b', fontSize: 11, marginTop: 10 }}>Click outside the preview to close</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
