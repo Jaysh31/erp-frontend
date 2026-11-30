@@ -40,6 +40,20 @@ import './PurchaseMobileTable.css';
 import { PageLoader } from '../components/PageLoader';
 
 
+// Item image paths are stored relative to the ERP image service.
+const ITEM_IMAGE_BASE_URL = 'https://erp.sculptortechpvtltd.com/api/getimage';
+
+const getItemImageUrl = (imagePath?: string | null): string => {
+  if (!imagePath) return '';
+  let path = String(imagePath).trim();
+  if (!path) return '';
+  path = path.replace(/^https?:\/\/[^/]+/i, '');
+  path = path.replace(/^\/api\/getimage\//i, '');
+  path = path.replace(/^\/sculpt-erp\//i, '');
+  path = path.replace(/^\/+/, '');
+  return `${ITEM_IMAGE_BASE_URL}/${path}?location=azure`;
+};
+
 // ─── Local date helpers (avoid UTC shift from toISOString) ─────────────
 
 /** Date -> "YYYY-MM-DD" using LOCAL year/month/day */
@@ -161,6 +175,7 @@ interface PurchaseOrderItem {
   taxId?: string;
   taxRate?: number;
   hsn?: string;
+  image?: string | null;
   discount?: number;
   discountAmount?: number;
 }
@@ -206,6 +221,7 @@ interface ItemSuggestion {
   item_group?: string;
   tax_id?: number;
   hsn?: string;
+  image?: string | null;
 }
 
 interface Supplier {
@@ -251,6 +267,7 @@ interface Item {
   hsn?: string;
   description?: string;
   brand?: string;
+  image?: string | null;
 }
 
 const statusOptions = ['Draft', 'Submitted', 'Partially Received', 'Fully Received', 'Cancelled', 'Closed'];
@@ -290,6 +307,7 @@ export default function PurchaseOrderForm() {
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
   const [masterDataLoaded, setMasterDataLoaded] = useState(false);
+  const [imagePreview, setImagePreview] = useState<{ src: string; name: string } | null>(null);
   
   // 🆕 Success Modal State
   const [successModal, setSuccessModal] = useState<{
@@ -808,7 +826,8 @@ export default function PurchaseOrderForm() {
             uom: item.stock_uom || 'NOS',
             rate: item.standard_rate || 0,
             orderRate: item.standard_rate || 0,
-            hsn: item.hsn || '',
+            hsn: item.hsn || item.hsn || '',
+            image: item.image || null,
             taxId: item.tax_id ? String(item.tax_id) : prev.taxId,
           };
         }
@@ -900,6 +919,7 @@ export default function PurchaseOrderForm() {
           item_group: item.item_group || 'Uncategorized',
           tax_id: item.tax_id,
           hsn: item.HSN || '',
+          image: item.image || null,
         }));
         
         setAllItems(mappedItems);
@@ -1340,6 +1360,7 @@ export default function PurchaseOrderForm() {
       taxId: rowTaxId,
       taxRate: rowTaxRate,
       hsn: item.hsn || '',
+      image: item.image || null,
     };
     
     setFormData(prev => ({ ...prev, items: updatedItems }));
@@ -3035,14 +3056,29 @@ export default function PurchaseOrderForm() {
                   e.currentTarget.style.background = 'transparent';
                 }}
               >
-                <div style={{ fontWeight: 500, fontSize: '13px', color: theme === 'dark' ? '#e5e7eb' : '#111827' }}>
-                  {item.item_code}
-                </div>
-                <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                  {item.item_name}
-                </div>
-                <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '2px' }}>
-                  {item.item_group} • {item.stock_uom}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{
+                    width: '42px', height: '42px', flex: '0 0 42px', borderRadius: '8px',
+                    overflow: 'hidden', border: `1px solid ${theme === 'dark' ? '#3a3a4a' : '#e5e7eb'}`,
+                    background: theme === 'dark' ? '#252538' : '#f8fafc',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                  }}>
+                    {item.image ? (
+                      <img src={getItemImageUrl(item.image)} alt={item.item_name}
+                        loading="lazy"
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                    ) : <FaBoxes size={16} style={{ color: '#9ca3af' }} />}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: '13px', color: theme === 'dark' ? '#e5e7eb' : '#111827' }}>
+                      {item.item_code}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{item.item_name}</div>
+                    <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '2px' }}>
+                      {item.item_group} • {item.stock_uom}
+                    </div>
+                  </div>
                 </div>
               </div>
             ))
@@ -3189,16 +3225,35 @@ export default function PurchaseOrderForm() {
                   e.currentTarget.style.background = 'transparent';
                 }}
               >
-                <div>
-                  <div className="pof-suggestion-code" style={{ fontWeight: 600, fontSize: '13px', color: theme === 'dark' ? '#e5e7eb' : '#111827' }}>
-                    {suggestion.item_code}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  <div style={{
+                    width: '44px', height: '44px', flex: '0 0 44px',
+                    borderRadius: '8px', overflow: 'hidden',
+                    border: `1px solid ${theme === 'dark' ? '#3a3a4a' : '#e5e7eb'}`,
+                    background: theme === 'dark' ? '#252538' : '#f8fafc',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                  }}>
+                    {suggestion.image ? (
+                      <img
+                        src={getItemImageUrl(suggestion.image)}
+                        alt={suggestion.item_name}
+                        loading="lazy"
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                    ) : <FaBoxes size={17} style={{ color: '#9ca3af' }} />}
                   </div>
-                  <div className="pof-suggestion-name" style={{ fontSize: '12px', color: '#6b7280' }}>
-                    {suggestion.item_name}
+                  <div style={{ minWidth: 0 }}>
+                    <div className="pof-suggestion-code" style={{ fontWeight: 600, fontSize: '13px', color: theme === 'dark' ? '#e5e7eb' : '#111827' }}>
+                      {suggestion.item_code}
+                    </div>
+                    <div className="pof-suggestion-name" style={{ fontSize: '12px', color: '#6b7280' }}>
+                      {suggestion.item_name}
+                    </div>
+                    {suggestion.hsn && (
+                      <div className="pof-suggestion-hsn" style={{ fontSize: '10px', color: '#9ca3af' }}>HSN: {suggestion.hsn}</div>
+                    )}
                   </div>
-                  {suggestion.hsn && (
-                    <div className="pof-suggestion-hsn" style={{ fontSize: '10px', color: '#9ca3af' }}>HSN: {suggestion.hsn}</div>
-                  )}
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="pof-suggestion-rate" style={{ fontSize: '13px', fontWeight: 600, color: '#6366f1' }}>
@@ -3955,6 +4010,7 @@ export default function PurchaseOrderForm() {
                     <tr>
                       <th className="pof-ith">#</th>
                       <th className="pof-ith pof-itd">Item Code <span className="pof-required">*</span></th>
+                      <th className="pof-ith pof-itd">Item Image</th>
                       <th className="pof-ith pof-itd">Item Name <span className="pof-required">*</span></th>
                       <th className="pof-ith pof-itd">HSN</th>
                       <th className="pof-ith pof-itd">Qty <span className="pof-required">*</span></th>
@@ -4016,6 +4072,33 @@ export default function PurchaseOrderForm() {
                             {/* ─── Item Search Suggestions with "+ Add New Item" ─── */}
                             {renderItemSearchSuggestions(index)}
                           </div>
+                        </td>
+                        <td className="pof-itd pof-itd-image" data-label="Item Image" style={{ textAlign: 'center', minWidth: '82px' }}>
+                          {item.image ? (
+                            <button
+                              type="button"
+                              onClick={() => setImagePreview({ src: getItemImageUrl(item.image), name: item.itemName || item.itemCode || 'Product image' })}
+                              title="Click to enlarge product image"
+                              aria-label={`Enlarge image of ${item.itemName || item.itemCode || 'product'}`}
+                              style={{
+                                width: '54px', height: '54px', padding: '3px', cursor: 'zoom-in',
+                                borderRadius: '8px', overflow: 'hidden',
+                                border: `1px solid ${theme === 'dark' ? '#3a3a4a' : '#e5e7eb'}`,
+                                background: theme === 'dark' ? '#252538' : '#f8fafc',
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
+                              }}
+                            >
+                              <img
+                                src={getItemImageUrl(item.image)}
+                                alt={item.itemName || 'Product'}
+                                loading="lazy"
+                                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                                onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                              />
+                            </button>
+                          ) : (
+                            <span style={{ color: theme === 'dark' ? '#8b8b9b' : '#9ca3af', fontSize: '11px' }}>No image</span>
+                          )}
                         </td>
                         <td className="pof-itd pof-itd-name" data-label="Item Name *">
                           <input
@@ -4217,6 +4300,53 @@ export default function PurchaseOrderForm() {
             </div>
           </div>
         </div>
+
+          {imagePreview && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Product image preview"
+              onClick={() => setImagePreview(null)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setImagePreview(null); }}
+              style={{
+                position: 'fixed', inset: 0, zIndex: 10000,
+                background: 'rgba(15, 23, 42, 0.78)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '24px'
+              }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  position: 'relative', maxWidth: 'min(900px, 92vw)',
+                  maxHeight: '88vh', width: 'fit-content',
+                  padding: '14px', borderRadius: '14px',
+                  background: theme === 'dark' ? '#202033' : '#ffffff',
+                  boxShadow: '0 24px 80px rgba(0,0,0,0.35)'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setImagePreview(null)}
+                  aria-label="Close image preview"
+                  style={{
+                    position: 'absolute', top: '8px', right: '8px', zIndex: 1,
+                    width: '32px', height: '32px', border: 0, borderRadius: '50%',
+                    background: 'rgba(15,23,42,0.78)', color: '#fff',
+                    fontSize: '21px', cursor: 'pointer'
+                  }}
+                >×</button>
+                <img
+                  src={imagePreview.src}
+                  alt={imagePreview.name}
+                  style={{ display: 'block', maxWidth: 'min(860px, 86vw)', maxHeight: '78vh', objectFit: 'contain', borderRadius: '8px' }}
+                />
+                <div style={{ marginTop: '9px', textAlign: 'center', fontSize: '13px', color: theme === 'dark' ? '#e5e7eb' : '#374151' }}>
+                  {imagePreview.name}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ─── Footer ────────────────────────────────────────────────── */}
           <div className="pof-footer">
