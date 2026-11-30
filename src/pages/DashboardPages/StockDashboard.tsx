@@ -123,7 +123,7 @@ export default function StockDashboard() {
         }));
         setWarehouses(warehouseList);
 
-        // Process stock items
+        // Process inventoryitems
         const items: StockItem[] = data
           .filter(item => item.items_count > 0)
           .map(item => {
@@ -194,7 +194,7 @@ export default function StockDashboard() {
     }
   };
 
-  // Fetch stock entries
+  // Fetch inventoryentries
   const fetchStockEntries = async () => {
     try {
       const response = await api.get('/stock-entry?limit=100');
@@ -212,7 +212,7 @@ export default function StockDashboard() {
         }));
       }
     } catch (err) {
-      console.error('Error fetching stock entries:', err);
+      console.error('Error fetching inventoryentries:', err);
     }
   };
 
@@ -283,7 +283,7 @@ export default function StockDashboard() {
     },
     {
       id: "stock-value",
-      title: "Total Stock Value",
+      title: "Total InventoryValue",
       value: `₹${(stats.totalStockValue / 100000).toFixed(1)}L`,
       icon: <FaChartBar />,
       color: "success",
@@ -291,7 +291,7 @@ export default function StockDashboard() {
     },
     {
       id: "low-stock",
-      title: "Low Stock Items",
+      title: "Low InventoryItems",
       value: stats.lowStockItems,
       icon: <FaExclamationCircle />,
       color: "warning",
@@ -319,7 +319,7 @@ export default function StockDashboard() {
       value: stats.totalStockEntries,
       icon: <FaClipboardList />,
       color: "primary",
-      trend: "stock movements"
+      trend: "inventorymovements"
     },
     {
       id: "pending",
@@ -340,12 +340,12 @@ export default function StockDashboard() {
   ];
 
   const quickActions = [
-    { id: "new-entry", label: "New Stock Entry", icon: <FaPlus />, path: "/stock-entry/new" },
-    { id: "transfer", label: "Stock Transfer", icon: <FaTruck />, path: "/stock-transfer" },
+    { id: "new-entry", label: "New Inventory Entry", icon: <FaPlus />, path: "/stock-entry/new" },
+    { id: "transfer", label: "Inventory Transfer", icon: <FaTruck />, path: "/stock-transfer" },
     { id: "warehouse", label: "Warehouse Mgt", icon: <FaWarehouse />, path: "/warehouse" },
-    { id: "adjustment", label: "Stock Adjustment", icon: <FaCheckSquare />, path: "/stock-adjustment" },
+    { id: "adjustment", label: "Inventory Adjustment", icon: <FaCheckSquare />, path: "/stock-adjustment" },
     { id: "inventory", label: "Inventory Report", icon: <FaChartLine />, path: "/inventory-report" },
-    { id: "stock-take", label: "Stock Take", icon: <FaClipboardList />, path: "/stock-take" }
+    { id: "stock-take", label: "Inventory Take", icon: <FaClipboardList />, path: "/stock-take" }
   ];
 
   // ===== LOADING STATE =====
@@ -354,7 +354,7 @@ export default function StockDashboard() {
       <div className={`dashboard stock-dashboard ${theme}`}>
         <div className="dashboard-loading">
           <FaSpinner className="spinning" size={48} />
-          <h3>Loading Stock Dashboard...</h3>
+          <h3>Loading Inventory Dashboard...</h3>
           <p>Fetching real-time inventory data</p>
         </div>
       </div>
@@ -383,14 +383,14 @@ export default function StockDashboard() {
       {/* Header */}
       <div className="dashboard-header">
         <div className="header-left">
-          <h1> Stock Dashboard</h1>
+          <h1> Inventory Dashboard</h1>
           {/*<p className="header-subtitle">
             📦Real-time inventory overview across {stats.totalWarehouses} warehouses
           </p>*/}
         </div>
         <div className="header-right">
           <button className="btn-primary" onClick={() => handleNavigate("/stock-entry/new")}>
-            <FaPlus /> New Stock Entry
+            <FaPlus /> New Inventory Entry
           </button>
           <button className="btn-secondary" onClick={() => handleNavigate("/stock-transfer")}>
             <FaTruck /> Transfer
@@ -483,17 +483,17 @@ export default function StockDashboard() {
           </div>
         </div>
 
-        {/* Stock Items */}
+        {/* Inventory Items */}
         <div className="card stock-items">
           <div className="card-header">
-            <h3>Stock Items</h3>
+            <h3>Inventory Items</h3>
             <button className="view-all" onClick={() => handleNavigate("/item-list")}>
               View All <FaArrowRight />
             </button>
           </div>
           <div className="items-list">
             {stockItems.length === 0 ? (
-              <div className="empty-state">No stock items available</div>
+              <div className="empty-state">No Inventory items available</div>
             ) : (
               stockItems.slice(0, 5).map((item) => (
                 <div key={item.id} className="item-row">
@@ -522,7 +522,7 @@ export default function StockDashboard() {
         {/* Recent Transactions */}
         <div className="card recent-transactions">
           <div className="card-header">
-            <h3>Recent Stock Movements</h3>
+            <h3>Recent Inventory Movements</h3>
             <button className="view-all" onClick={() => handleNavigate("/stock-entry")}>
               View All <FaArrowRight />
             </button>
@@ -563,17 +563,17 @@ export default function StockDashboard() {
           </div>
         </div>
 
-        {/* Stock Metrics */}
+        {/* InventoryMetrics */}
         <div className="card stock-metrics">
           <div className="card-header">
-            <h3>Stock Metrics</h3>
+            <h3>InventoryMetrics</h3>
             <span className="badge live">Live</span>
           </div>
           <div className="metrics-grid">
             <div className="metric-item">
               <div className="metric-icon"><FaPercent /></div>
               <div className="metric-info">
-                <span className="metric-label">Stock Accuracy</span>
+                <span className="metric-label">InventoryAccuracy</span>
                 <span className="metric-value">
                   {stats.totalItems > 0 
                     ? Math.round(((stats.totalItems - stats.outOfStockItems) / stats.totalItems) * 100)

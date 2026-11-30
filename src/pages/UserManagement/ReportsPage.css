@@ -1,0 +1,687 @@
+/* ReportsPage.css */
+
+.reports-container {
+  padding: 8px 28px 20px 28px;
+  background-color: #f8fafc;
+  min-height: calc(100vh - 64px);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Header */
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.reports-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 2px 0;
+  letter-spacing: -0.5px;
+}
+
+.reports-header p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.reports-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  font-family: inherit;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  color: white;
+  box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 8px -1px rgba(79, 70, 229, 0.3);
+}
+
+.btn-outline {
+  background-color: white;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border-color: #94a3b8;
+}
+
+/* =========================================
+   Filters card (Purchase Register layout)
+   ========================================= */
+.filters-card {
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 18px 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.filters-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+
+.filter-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+/* Each field = label on top, input below */
+.reports-container .filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 150px;
+  min-width: 140px;
+  max-width: 100%;
+}
+
+.reports-container .filter-group label {
+  display: block;
+  position: static;
+  width: auto;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.reports-container .filter-group input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.reports-container .filter-group input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.reports-container .filter-group input:focus {
+  background-color: white;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+/* Date input + calendar icon */
+.filter-group input[type="date"] {
+  position: relative;
+  color: #1e293b;
+  font-weight: 500;
+  cursor: pointer;
+  padding-right: 34px;
+}
+
+.filter-group input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.filter-group input[type="date"]:hover::-webkit-calendar-picker-indicator {
+  opacity: 1;
+}
+
+/* Hide number spinners for cleaner Min/Max boxes */
+.filter-group input[type="number"]::-webkit-outer-spin-button,
+.filter-group input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.filter-group input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Apply / Reset buttons sitting inside the filter row */
+.filter-grid > .btn,
+.filter-grid > .apply-btn,
+.filter-grid .filter-actions .btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 24px;
+  min-width: 100px;
+  margin: 0;
+  position: static;
+}
+
+.filter-grid .filter-actions {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex: 0 0 auto;
+}
+
+/* Alerts */
+.alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alert-error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.alert-loading {
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
+}
+
+/* Table */
+.table-card {
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.table-responsive { overflow-x: auto; }
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reports-table th {
+  background-color: #f8fafc;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.reports-table td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  font-weight: 500;
+}
+
+.reports-table tbody tr:hover { background-color: #f8fafc; }
+.text-right { text-align: right; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px !important;
+  color: #64748b;
+}
+
+/* =========================================
+   Updated Pagination (Matching the requested UI)
+   ========================================= */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  background-color: #fff;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+/* Left side (Show entries) */
+.pagination-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #555;
+}
+
+.pagination-left select {
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  outline: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: #1e293b;
+  background-color: white;
+}
+
+.pagination-left select:focus {
+  border-color: #4f46e5;
+}
+
+/* Middle side (Page Controls) */
+.pagination-controls { 
+  display: flex; 
+  gap: 5px; 
+  align-items: center; 
+}
+
+/* Override the default .btn style to make them small and square */
+.pagination-controls .btn {
+  padding: 5px 10px;
+  min-width: 32px;
+  height: 32px;
+  font-size: 13px;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pagination-controls .btn:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  transform: none; /* Prevent global hover lift */
+  box-shadow: none;
+}
+
+.pagination-controls .btn:disabled {
+  background: #f8fafc;
+  color: #cbd5e1;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+/* Active page button */
+.pagination-controls .btn-active {
+  background-color: #5c5cff;
+  color: #fff;
+  border-color: #5c5cff;
+}
+
+.pagination-controls .btn-active:hover:not(:disabled) {
+  background-color: #4b4bef;
+  color: #fff;
+}
+
+/* Right side (Showing X to Y) */
+.pagination-right {
+  font-size: 14px;
+  color: #777;
+}
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   Modern Filter Bar (Sales Register)
+   Same look as the Purchase filter card
+   ========================================= */
+
+.modern-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  /* extra top padding makes room for the labels above the fields */
+  padding: 34px 18px 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-sizing: border-box;
+}
+
+/* --- Custom Date Filter Button --- */
+.date-picker-wrapper {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* Label above the date button (same style as Purchase labels) */
+.date-picker-wrapper::before {
+  content: "Date Range";
+  position: absolute;
+  top: -20px;
+  left: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.btn-date-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+
+.btn-date-filter:hover, .btn-date-filter.active {
+  border-color: #4f46e5;
+  background-color: white;
+}
+
+.btn-date-filter.active {
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.btn-date-filter svg:first-child {
+  color: #64748b;
+}
+
+.btn-date-filter svg:last-child {
+  color: #94a3b8;
+}
+
+/* --- Popover --- */
+.date-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  width: 320px;
+  padding: 16px;
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.popover-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+.close-popover {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+}
+
+.close-popover:hover { color: #ef4444; }
+
+.popover-inputs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.input-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.input-group label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1e293b;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.input-group input:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+/* --- Quick Select Pills --- */
+.quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.quick-pills button {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-pills button:hover {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+/* --- Popover Footer --- */
+.popover-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 12px;
+  margin-top: 8px;
+}
+
+.popover-footer .btn {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* --- Amount Filters (Min / Max + Apply) --- */
+.amount-filters-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.amount-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 160px;
+  min-width: 140px;
+  height: 40px;
+  padding: 0 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+
+.amount-input-box:focus-within {
+  background: white;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+/* Labels above Min / Max boxes (same style as Purchase labels) */
+.amount-input-box::before {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.amount-input-box:first-child::before {
+  content: "Min Amount (₹)";
+}
+
+.amount-input-box:nth-child(2)::before {
+  content: "Max Amount (₹)";
+}
+
+.currency-symbol {
+  color: #64748b;
+  font-weight: 500;
+  margin-right: 8px;
+  font-size: 14px;
+  flex: 0 0 auto;
+}
+
+.amount-input-box input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: #1e293b;
+  font-family: inherit;
+}
+
+.amount-input-box input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* Hide number spinners */
+.amount-input-box input[type="number"]::-webkit-outer-spin-button,
+.amount-input-box input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.amount-input-box input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.apply-btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 24px;
+  min-width: 100px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .reports-container { padding: 8px 14px 16px 14px; }
+  .reports-container .filter-group { flex: 1 1 45%; }
+  .filter-grid > .btn,
+  .filter-grid > .apply-btn,
+  .apply-btn { width: 100%; }
+  .amount-input-box { flex: 1 1 45%; }
+}
