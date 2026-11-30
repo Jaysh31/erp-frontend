@@ -33,7 +33,7 @@ const CHATBOT_MODULE_MAP: Record<string, string> = {
   Setup:         "Setup",
   Sales:         "Sales",
   Purchasing:    "Purchasing",
-  Stock:         "Inventory",     // Home shows "Stock", chatbot calls it "Inventory"
+  Inventory:         "Inventory",     // Home shows "Stock", chatbot calls it "Inventory"
   Quality:       "Quality",
   Organization:  "Organization",
   // Reports / Accounting / Tools are not tracked by the chatbot — ignored.
@@ -134,7 +134,7 @@ export default function HomePage() {
       apiModule: 'Purchasing'
     },
     {
-      title: "Stock",
+      title: "Inventory",
       icon: <FaBoxes />,
       path: "/dashboard/stock",
       module: 'stock' as const,
@@ -274,22 +274,34 @@ export default function HomePage() {
       : hasModule(module.apiModule)
   );
 
-  // Search results are derived from the current query and the user's permissions.
+  // 🔧 FIX: derive the filtered lists that the search UI and
+  // handleSearchKeyDown rely on. These were referenced but never defined,
+  // which caused "Cannot find name 'filteredModules'".
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
-  const filteredModules = visibleModules.filter((module) =>
-    `${module.title} ${module.description}`.toLowerCase().includes(normalizedSearchQuery)
-  );
+  const filteredModules: HomeModule[] = normalizedSearchQuery
+    ? visibleModules.filter(
+        (module) =>
+          module.title.toLowerCase().includes(normalizedSearchQuery) ||
+          module.description.toLowerCase().includes(normalizedSearchQuery)
+      )
+    : [];
 
-  const filteredPages = searchablePages
-    .filter((page) =>
-      page.apiSubmodule
-        ? hasPermission(page.apiModule, page.apiSubmodule)
-        : hasModule(page.apiModule)
-    )
-    .filter((page) =>
-      `${page.title} ${page.category}`.toLowerCase().includes(normalizedSearchQuery)
-    );
+  const filteredPages: SearchPage[] = normalizedSearchQuery
+    ? searchablePages.filter((page) => {
+        const matchesQuery =
+          page.title.toLowerCase().includes(normalizedSearchQuery) ||
+          page.category.toLowerCase().includes(normalizedSearchQuery);
+
+        if (!matchesQuery) return false;
+
+        // Respect the same permission rules used for the module cards,
+        // so users never get a search result they can't open.
+        return page.apiSubmodule
+          ? hasPermission(page.apiModule, page.apiSubmodule)
+          : hasModule(page.apiModule);
+      })
+    : [];
 
   // 🆕 Report the currently-visible modules to the ERP chatbot.
   // Runs on mount and whenever the set of visible module titles changes,
@@ -540,4 +552,3 @@ export default function HomePage() {
     </div>
   );
 }
-

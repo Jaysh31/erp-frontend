@@ -111,7 +111,8 @@ import DebitForm from "./pages/DebitForm";
 import GAEForm from "./pages/GAEForm";
 import CreditListingPage from "./pages/CreditListingPage";
 import AccountEntryDetails from "./pages/AccountEntryDetails";
-
+import { SalesReportPage } from "./pages/UserManagement/SalesReportPage";
+import { PurchaseReportPage } from "./pages/UserManagement/PurchaseReportPage";
 const PurchaseInvoiceForm = PurchaseInvoiceFormComponent as unknown as React.ComponentType;
 
 
@@ -191,7 +192,8 @@ function App() {
                 <Route path="/purchase-invoice/new" element={<PurchaseInvoiceForm />} />
                 <Route path="/purchase-invoice/edit/:id" element={<PurchaseInvoiceForm />} />
                 <Route path="/purchase-invoice/:id" element={<RedirectTo to={(id) => `/purchase-invoice/edit/${id}`} />} />
-
+                <Route path="/reports/purchase-register" element={<PurchaseReportPage />} />
+<Route path="/reports/sales-register" element={<SalesReportPage />} />
                 <Route path="/customer" element={<Customer />} />
                 <Route path="/customer/add" element={<AddCustomer />} />
                 <Route path="/customer/edit/:id" element={<AddCustomer />} />
@@ -317,6 +319,7 @@ function App() {
                 <Route path="/user-management" element={<UserManagement />} />
                 <Route path="/users/new" element={<UserForm />} />
                 <Route path="/users/:id" element={<UserForm />} />
+// In your router configuration (e.g., src/App.tsx)
 
                 <Route path="/operations" element={<OperationListing />} />
                 <Route path="/operation/new" element={<OperationQuickAdd />} />

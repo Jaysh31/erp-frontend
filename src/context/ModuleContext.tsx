@@ -7,9 +7,12 @@ export type ModuleType =
   | 'sales'
   | 'purchasing'
   | 'organization'
+  | 'accounting'   // ✅ ADDED — used by Sidebar (Chart of Accounts, Receivables, Payables, etc.)
+  | 'stock'        // ✅ ADDED — used by Sidebar (Inventory, Raw Material, Finished Goods, etc.)
   | 'tools'
-  | 'reports'
-  | 'system';
+  | 'reports'      // ✅ already present — Reports module (Purchase Register, Sales Register)
+  | 'theme'        // ✅ ADDED — used by Sidebar for the "Setting" category
+  | 'system';      // kept for backwards compatibility
 
 // ============ CHATBOT TYPES ============
 export interface ChatMessage {

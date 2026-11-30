@@ -237,7 +237,7 @@
   transition: color 0.3s ease;
 }
 
-inv-stat-card.green .inv-stat-value {
+.inv-stat-card.green .inv-stat-value {
   color: #059669;
 }
 
@@ -696,7 +696,7 @@ inv-stat-card.green .inv-stat-value {
 }
 
 .inv-table thead th {
-  padding: 10px 12px;
+  padding: 14px 16px; /* Increased padding for uniform gap */
   text-align: left;
   font-weight: 600;
   font-size: 11px;
@@ -722,9 +722,9 @@ inv-stat-card.green .inv-stat-value {
 }
 
 .inv-td {
-  padding: 10px 12px;
+  padding: 14px 16px; /* Increased padding for uniform gap */
   vertical-align: middle;
-  max-width: 200px;
+  max-width: 300px; /* Increased to prevent premature truncation */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -764,6 +764,25 @@ inv-stat-card.green .inv-stat-value {
   color: var(--primary-color, #6366f1);
   white-space: nowrap;
   transition: color 0.3s ease;
+}
+
+/* ─── Item Group Badge ─── */
+.inv-item-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(99, 102, 241, 0.10);
+  color: #4f46e5;
+  white-space: nowrap;
+}
+
+.dark-theme .inv-item-group-badge {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
 }
 
 .inv-status-badge {
@@ -1760,17 +1779,23 @@ inv-stat-card.green .inv-stat-value {
 /* ─── Table column widths ─── */
 .inv-table thead th:first-child,
 .inv-table tbody td:first-child {
-  min-width: 100px;
-  max-width: 120px;
+  min-width: 120px;
+  max-width: 160px;
 }
 
 .inv-table thead th:nth-child(2),
 .inv-table tbody td:nth-child(2) {
-  min-width: 180px;
+  min-width: 200px;
 }
 
 .inv-table thead th:nth-child(3),
 .inv-table tbody td:nth-child(3) {
-  min-width: 80px;
-  max-width: 80px;
+  min-width: 140px; /* Gives room for the Item Group badge */
+}
+
+/* Ensure even spacing for numeric/status/amount columns */
+.inv-td-number,
+.inv-td-amount,
+.inv-td-meta {
+  min-width: 110px;
 }

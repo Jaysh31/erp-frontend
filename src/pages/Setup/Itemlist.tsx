@@ -977,6 +977,7 @@ export default function ItemList() {
               <thead>
                 <tr>
                   <th className="itl-th">Item Code</th>
+                  <th className="itl-th">Item Name</th>
                   <th className="itl-th">Item Group</th>
                   <th className="itl-th">UOM</th>
                   <th className="itl-th">Type</th>
@@ -996,7 +997,7 @@ export default function ItemList() {
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="itl-empty-state">
+                    <td colSpan={6} className="itl-empty-state">
                       <div className="itl-empty-content">
                         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
@@ -1014,6 +1015,7 @@ export default function ItemList() {
                       onClick={() => handleRowClick(row)}
                     >
                       <td className="itl-td itl-td-code">{row.item_code}</td>
+                      <td className="itl-td itl-td-name">{row.item_name || '-'}</td>
                       <td className="itl-td">{row.item_group}</td>
                       <td className="itl-td">{row.stock_uom}</td>
                       <td className="itl-td">
@@ -1053,9 +1055,9 @@ export default function ItemList() {
           <div className="sales-mobile-list-wrap">
             <div className="sales-mobile-list-header">
               <div className="sales-mobile-th-primary">
-                <span className="sales-mobile-th-cell">Item Code</span>
+                <span className="sales-mobile-th-cell">Item</span>
                 <span className="sales-mobile-th-sep">•</span>
-                <span className="sales-mobile-th-cell">Item Group</span>
+                <span className="sales-mobile-th-cell">Group</span>
               </div>
               <div className="sales-mobile-th-right">
                 <span className="sales-count-label">
@@ -1112,6 +1114,10 @@ export default function ItemList() {
 
                       {isExpanded && (
                         <div className="sales-mobile-card-details">
+                          <div className="sales-mobile-detail-row">
+                            <span className="sales-mobile-detail-label">Item Name</span>
+                            <span className="sales-mobile-detail-value">{row.item_name || '-'}</span>
+                          </div>
                           <div className="sales-mobile-detail-row">
                             <span className="sales-mobile-detail-label">UOM</span>
                             <span className="sales-mobile-detail-value">{row.stock_uom}</span>

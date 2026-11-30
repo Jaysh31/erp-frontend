@@ -89,6 +89,48 @@ if (typeof window !== "undefined" && !(window as any).__invNavObserverInstalled)
   window.addEventListener("popstate", clearFlagIfLeavingInventory);
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// 🆕 ITEM GROUP LOOKUP
+//    Tries a handful of common endpoints and returns a Map<item_code,
+//    item_group>. Cached in a ref on the component so we only fetch once
+//    per session. Returns an empty map if nothing works (non-fatal).
+// ═══════════════════════════════════════════════════════════════════════
+async function fetchItemGroupMap(): Promise<Map<string, string>> {
+  const candidateEndpoints = ["/item-list", "/item", "/items"];
+
+  for (const endpoint of candidateEndpoints) {
+    try {
+      const res = await api.get(`${endpoint}?limit=10000`);
+      const body = res?.data;
+      const records =
+        body?.data?.records ||
+        body?.records ||
+        (Array.isArray(body?.data) ? body.data : []) ||
+        (Array.isArray(body) ? body : []);
+
+      if (Array.isArray(records) && records.length > 0) {
+        const map = new Map<string, string>();
+        records.forEach((it: any) => {
+          const code = it?.item_code ?? it?.itemCode ?? it?.code;
+          const rawGroup = it?.item_group ?? it?.itemGroup ?? it?.group;
+          const groupName =
+            typeof rawGroup === "string"
+              ? rawGroup
+              : (rawGroup?.name ?? rawGroup?.item_group_name ?? "");
+          if (code && groupName) {
+            map.set(String(code), String(groupName));
+          }
+        });
+        if (map.size > 0) return map;
+      }
+    } catch {
+      // try next endpoint
+    }
+  }
+
+  return new Map();
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────
 
 interface InventoryItem {
@@ -96,6 +138,7 @@ interface InventoryItem {
   name: string;
   item_code: string;
   item_name: string;
+  item_group?: string;              // 🆕
   warehouse_Id: number;
   warehouse_name?: string;
   actual_qty: number;
@@ -134,6 +177,7 @@ interface InventoryDisplay {
   itemCode: string;
   itemName: string;
   item_name: string;
+  itemGroup: string;                // 🆕
   warehouse: string;
   warehouseId: number;
   actualQty: number;
@@ -299,6 +343,16 @@ export default function InventoryList() {
   const [filtersReady, setFiltersReady] = useState(false);
   const isRestoringRef = useRef(false);
 
+  // 🆕 Cache for item_code → item_group mapping
+  const itemGroupCacheRef = useRef<Map<string, string> | null>(null);
+
+  const getItemGroupMap = async (): Promise<Map<string, string>> => {
+    if (itemGroupCacheRef.current) return itemGroupCacheRef.current;
+    const map = await fetchItemGroupMap();
+    itemGroupCacheRef.current = map;
+    return map;
+  };
+
   // ═════════════════════════════════════════════════════════════════════
   // 🆕 RESTORE FILTERS + VIEW STATE ON MOUNT
   //    Only restores if the preserve flag is set (i.e. we came back from
@@ -428,6 +482,16 @@ export default function InventoryList() {
     setLoading(true);
     setError(null);
     try {
+      // 🆕 Build item_code → item_group lookup once per session.
+      // If the inventory records already contain item_group we don't
+      // strictly need this, but having it as a fallback is harmless.
+      let itemGroupMap: Map<string, string> = new Map();
+      try {
+        itemGroupMap = await getItemGroupMap();
+      } catch (e) {
+        console.warn("Could not fetch item group mapping:", e);
+      }
+
       const response = await api.get<ApiResponse>("/inventory?limit=10000");
       if (response.data.success === 1) {
         const records = response.data.data?.records || [];
@@ -439,11 +503,24 @@ export default function InventoryList() {
           const warehouseName = warehouseMap.get(item.warehouse_Id) || "Unknown";
           const status = getStockStatus(item.actual_qty || 0);
 
+          // 🆕 Resolve item group: prefer the value on the inventory row,
+          //    fall back to the items list mapping, then "—".
+          const rawGroup = item.item_group ?? item.itemGroup ?? item.group;
+          const inlineGroup =
+            typeof rawGroup === "string"
+              ? rawGroup
+              : (rawGroup?.name ?? rawGroup?.item_group_name ?? "");
+          const itemGroup =
+            (inlineGroup && String(inlineGroup).trim()) ||
+            itemGroupMap.get(item.item_code) ||
+            "—";
+
           return {
             id: item.id.toString(),
             itemCode: item.item_code,
             itemName: item.item_name || item.item_code,
             item_name: item.item_name || item.item_code,
+            itemGroup,                       // 🆕
             warehouse: warehouseName,
             warehouseId: item.warehouse_Id,
             actualQty: item.actual_qty || 0,
@@ -967,6 +1044,8 @@ export default function InventoryList() {
                   <tr>
                     <th className="inv-th">Item Code</th>
                     <th className="inv-th">Item Name</th>
+                    {/* 🆕 Item Group column */}
+                    <th className="inv-th">Item Group</th>
                     {activeTab === "all" && <th className="inv-th">Type</th>}
                     <th className="inv-th">Actual Qty</th>
                     <th className="inv-th">Status</th>
@@ -978,7 +1057,7 @@ export default function InventoryList() {
                 <tbody>
                   {paginatedItems.length === 0 ? (
                     <tr>
-                      <td colSpan={activeTab === "all" ? 8 : 7} className="inv-empty-state">
+                      <td colSpan={activeTab === "all" ? 9 : 8} className="inv-empty-state">
                         <div className="inv-empty-content">
                           <FaBoxes size={40} />
                           <p>No items found in {activeWarehouse.warehouse_name}</p>
@@ -999,6 +1078,13 @@ export default function InventoryList() {
                             {item.itemCode}
                           </td>
                           <td className="inv-td">{item.itemName}</td>
+
+                          {/* 🆕 Item Group cell */}
+                          <td className="inv-td">
+                            <span className="inv-item-group-badge">
+                              {item.itemGroup}
+                            </span>
+                          </td>
 
                           {activeTab === "all" && (
                             <td className="inv-td">
@@ -1122,6 +1208,14 @@ export default function InventoryList() {
 
                         {isExpanded && (
                           <div className="sales-mobile-card-details">
+                            {/* 🆕 Item Group row */}
+                            <div className="sales-mobile-detail-row">
+                              <span className="sales-mobile-detail-label">Item Group</span>
+                              <span className="sales-mobile-detail-value">
+                                <span className="inv-item-group-badge">{item.itemGroup}</span>
+                              </span>
+                            </div>
+
                             <div className="sales-mobile-detail-row">
                               <span className="sales-mobile-detail-label">Actual Qty</span>
                               <span className="sales-mobile-detail-value">

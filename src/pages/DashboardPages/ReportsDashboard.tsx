@@ -3,14 +3,13 @@ import { useState, useEffect, type JSX } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaChartLine, FaFileAlt,
-  FaPlus, FaArrowRight, FaDownload, 
+  FaPlus, FaArrowRight, FaDownload,
   FaCalendarAlt, FaEye,
-  FaFilePdf, FaFileExcel, FaFileWord, 
+  FaFilePdf, FaFileExcel, FaFileWord,
   FaClock, FaCheckCircle, FaExclamationTriangle,
   FaUsers, FaBoxes, FaMoneyBillWave, FaIndustry,
-  FaBuilding, FaShoppingCart, FaCog
+  FaBuilding, FaShoppingCart
 } from "react-icons/fa";
-import { BsGraphUp } from "react-icons/bs";
 import "./ReportsDashboard.css";
 import { useAdminTheme } from '../../admin-theme/AdminThemeContext';
 
@@ -39,6 +38,7 @@ interface ReportCategory {
   icon: JSX.Element;
   count: number;
   color: string;
+  path: string;
 }
 
 export default function ReportsDashboard() {
@@ -74,12 +74,12 @@ export default function ReportsDashboard() {
       });
 
       setReportCategories([
-        { name: "Sales Reports", icon: <FaShoppingCart />, count: 32, color: "#3b82f6" },
-        { name: "Manufacturing", icon: <FaIndustry />, count: 28, color: "#22c55e" },
-        { name: "Accounting", icon: <FaMoneyBillWave />, count: 35, color: "#f59e0b" },
-        { name: "Inventory", icon: <FaBoxes />, count: 24, color: "#8b5cf6" },
-        { name: "Purchasing", icon: <FaShoppingCart />, count: 18, color: "#06b6d4" },
-        { name: "Organization", icon: <FaBuilding />, count: 19, color: "#ef4444" }
+        { name: "Sales Reports", icon: <FaShoppingCart />, count: 32, color: "#3b82f6", path: "/reports/sales" },
+        { name: "Manufacturing", icon: <FaIndustry />, count: 28, color: "#22c55e", path: "/reports/manufacturing" },
+        { name: "Accounting", icon: <FaMoneyBillWave />, count: 35, color: "#f59e0b", path: "/reports/accounting" },
+        { name: "Inventory", icon: <FaBoxes />, count: 24, color: "#8b5cf6", path: "/reports/inventory" },
+        { name: "Purchasing", icon: <FaShoppingCart />, count: 18, color: "#06b6d4", path: "/reports/purchasing" },
+        { name: "Organization", icon: <FaBuilding />, count: 19, color: "#ef4444", path: "/reports/organization" }
       ]);
 
       setRecentReports([
@@ -199,10 +199,9 @@ export default function ReportsDashboard() {
   const quickActions = [
     { id: "new-report", label: "New Report", icon: <FaPlus />, path: "/reports/new" },
     { id: "schedule-report", label: "Schedule Report", icon: <FaCalendarAlt />, path: "/reports/schedule" },
-    { id: "export-data", label: "Export Data", icon: <FaFileExcel />, path: "/reports/export" },
-    { id: "import-data", label: "Import Data", icon: <FaFileAlt />, path: "/reports/import" },
-    { id: "report-builder", label: "Report Builder", icon: <FaCog />, path: "/reports/builder" },
-    { id: "analytics", label: "Analytics", icon: <BsGraphUp />, path: "/reports/analytics" }
+    { id: "sales-report", label: "Sales Reports", icon: <FaShoppingCart />, path: "/reports/sales" },
+    { id: "purchase-report", label: "Purchase Reports", icon: <FaFileAlt />, path: "/reports/purchasing" },
+    { id: "export-data", label: "Export Data", icon: <FaFileExcel />, path: "/reports/export" }
   ];
 
   const getStatusColor = (status: string) => {
@@ -289,7 +288,20 @@ export default function ReportsDashboard() {
           </div>
           <div className="categories-grid">
             {reportCategories.map((category, index) => (
-              <div key={index} className="category-card">
+              <div
+                key={index}
+                className="category-card"
+                role="button"
+                tabIndex={0}
+                style={{ cursor: "pointer" }}
+                onClick={() => handleNavigate(category.path)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleNavigate(category.path);
+                  }
+                }}
+              >
                 <div className="category-icon" style={{ backgroundColor: category.color }}>
                   {category.icon}
                 </div>
@@ -317,7 +329,20 @@ export default function ReportsDashboard() {
               <div className="report-item">No recent reports</div>
             ) : (
               recentReports.map((report) => (
-                <div key={report.id} className="report-item">
+                <div
+                  key={report.id}
+                  className="report-item"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => handleNavigate(`/reports/${report.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleNavigate(`/reports/${report.id}`);
+                    }
+                  }}
+                >
                   <div className="report-icon">
                     {getFileIcon(report.type)}
                   </div>
