@@ -10,7 +10,7 @@ import {
   FaBuilding, FaPhone, FaEnvelope,
   FaClipboardList, FaCalculator, FaChevronDown,
   FaPrint, FaPaperPlane,
-  FaCopy
+  FaCopy, FaBox
 } from 'react-icons/fa';
 import { useAdminTheme } from '../../admin-theme/AdminThemeContext';
 import './CreateQuotation.css';
@@ -23,6 +23,7 @@ interface QuotationItem {
   id: string;
   itemCode: string;
   itemName: string;
+  image?: string | null;
   quantity: number;
   rate: number;
   cgst: number;
@@ -122,6 +123,7 @@ interface Product {
   id: string;
   itemCode: string;
   itemName: string;
+  image?: string | null;
   hsn: string;
   description: string;
   unit: string;
@@ -170,6 +172,7 @@ interface QuotationApiRecord {
   items?: Array<{
     item_code?: string;
     item_name?: string;
+    image?: string | null;
     qty?: number;
     rate?: number;
     cgst_rate?: number;
@@ -182,6 +185,21 @@ interface QuotationApiRecord {
   }>;
   payment_schedule?: any[];
 }
+
+/* ─────────────────────────── Image API Helper ─────────────────────────── */
+
+const ITEM_IMAGE_BASE_URL = 'https://erp.sculptortechpvtltd.com/api/getimage';
+
+const getItemImageUrl = (imagePath?: string | null): string => {
+  if (!imagePath) return '';
+  let path = String(imagePath).trim();
+  if (!path) return '';
+  path = path.replace(/^https?:\/\/[^/]+/i, '');
+  path = path.replace(/^\/api\/getimage\//i, '');
+  path = path.replace(/^\/sculpt-erp\//i, '');
+  path = path.replace(/^\/+/, '');
+  return `${ITEM_IMAGE_BASE_URL}/${path}?location=azure`;
+};
 
 const unwrapDate = (value?: string | null): string => {
   if (!value) return '';
@@ -486,14 +504,30 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
             }}
             onMouseEnter={() => setHighlightedIndex(index)}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary, #0f172a)' }}>{option.itemCode}</span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary, #64748b)', marginLeft: '8px', textAlign: 'right' }}>
-                ₹{(option.standardRate !== undefined && option.standardRate > 0) ? option.standardRate : option.rate}
-              </span>
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary, #94a3b8)', marginTop: '2px' }}>
-              {option.itemName} | HSN: {option.hsn || '-'} | Tax: {getTaxRate(option)}%
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ width: 36, height: 36, flex: '0 0 36px', borderRadius: 4, border: '1px solid var(--border-color, #e2e8f0)', background: 'var(--layout-bg, #f8fafc)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {option.image ? (
+                  <img
+                    src={getItemImageUrl(option.image)}
+                    alt={option.itemName}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  />
+                ) : (
+                  <FaBox size={14} style={{ color: 'var(--text-secondary, #94a3b8)' }} />
+                )}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary, #0f172a)' }}>{option.itemCode}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary, #64748b)', marginLeft: '8px', textAlign: 'right' }}>
+                    ₹{(option.standardRate !== undefined && option.standardRate > 0) ? option.standardRate : option.rate}
+                  </span>
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary, #94a3b8)', marginTop: '2px' }}>
+                  {option.itemName} | HSN: {option.hsn || '-'} | Tax: {getTaxRate(option)}%
+                </div>
+              </div>
             </div>
           </div>
         ))
@@ -1242,28 +1276,17 @@ export default function CreateQuotation() {
 
   const isEditMode = !!id && id !== 'new';
 
-  // ─── View Mode Flag (UPDATED) ────────────────────────────────────────
-  // The page starts in READ-ONLY mode when:
-  //   • Viewing an existing quotation (has id)
-  //   • AND the URL does NOT contain ?mode=edit
-  //   • AND navigation state does NOT say { edit: true } or { viewMode: false }
-  //
-  // The page starts in EDITABLE mode when:
-  //   • Creating a new quotation (no id / id === 'new')   → always editable
-  //   • OR ?mode=edit is present in the URL
-  //   • OR navigation state has edit: true / viewMode: false
   const query = new URLSearchParams(location.search);
   const queryMode = query.get('mode');
   const navState = (location.state as any) || null;
 
   const startInEdit =
-    !isEditMode ||                       // new quotation → always editable
+    !isEditMode ||
     queryMode === 'edit' ||
     navState?.edit === true ||
     navState?.viewMode === false;
 
   const [isViewMode, ] = useState<boolean>(!startInEdit);
-  // ─────────────────────────────────────────────────────────────────────
 
   const getDraftStorageKey = () => `${QUOTATION_DRAFT_PREFIX}${id || 'new'}`;
 
@@ -1284,6 +1307,9 @@ export default function CreateQuotation() {
   const [showValidationSummary, setShowValidationSummary] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  // NEW: large image preview (lightbox)
+  const [previewImage, setPreviewImage] = useState<{ src: string; name: string } | null>(null);
 
   const [recordName, setRecordName] = useState<string | null>(null);
   const [recordId, setRecordId] = useState<number | null>(null);
@@ -1398,7 +1424,7 @@ export default function CreateQuotation() {
     customerName: '',
     status: 'Draft',
     items: [
-      { id: '1', itemCode: '', itemName: '', quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }
+      { id: '1', itemCode: '', itemName: '', image: null, quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }
     ],
     totalQuantity: 0,
     baseTotal: 0,
@@ -1490,6 +1516,7 @@ export default function CreateQuotation() {
           id: item.id?.toString() || item.name || '',
           itemCode: item.item_code || item.name || '',
           itemName: item.item_name || '',
+          image: item.image || null,
           hsn: item.HSN || item.hsn || '',
           description: item.description || item.item_name || '',
           unit: item.stock_uom || 'pcs',
@@ -1539,6 +1566,7 @@ export default function CreateQuotation() {
           id: item.id?.toString() || item.name || '',
           itemCode: item.item_code || item.name || '',
           itemName: item.item_name || '',
+          image: item.image || null,
           hsn: item.HSN || item.hsn || '',
           description: item.description || item.item_name || '',
           unit: item.stock_uom || 'pcs',
@@ -1573,6 +1601,19 @@ export default function CreateQuotation() {
     fetchAllItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.isService]);
+
+  // NEW: close image preview with Escape (captured first so it doesn't trigger the Cancel confirm)
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setPreviewImage(null);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [previewImage]);
 
 
   useEffect(() => {
@@ -1787,6 +1828,7 @@ export default function CreateQuotation() {
             id: String(idx + 1),
             itemCode: it.item_code || '',
             itemName: it.item_name || '',
+            image: it.image || null,
             quantity,
             rate,
             cgst,
@@ -1803,7 +1845,7 @@ export default function CreateQuotation() {
         })
         : cached?.items && cached.items.length > 0
           ? cached.items
-          : [{ id: '1', itemCode: '', itemName: '', quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }];
+          : [{ id: '1', itemCode: '', itemName: '', image: null, quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }];
 
     let paymentSchedule: PaymentScheduleRow[] = [];
     if (Array.isArray(record.payment_schedule) && record.payment_schedule.length > 0) {
@@ -2170,6 +2212,7 @@ export default function CreateQuotation() {
         ...updatedItems[index],
         itemCode: product.itemCode || itemCode,
         itemName: product.itemName || '',
+        image: product.image || null,
         quantity: quantity,
         rate: basePrice,
         tax: taxRate,
@@ -2223,7 +2266,7 @@ export default function CreateQuotation() {
       ...prev,
       items: [
         ...prev.items,
-        { id: newId, itemCode: '', itemName: '', quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }
+        { id: newId, itemCode: '', itemName: '', image: null, quantity: 1, rate: 0, cgst: 0, sgst: 0, amount: 0, hsn: '', description: '', unit: 'pcs', tax: 0, taxAmount: 0, totalAmount: 0 }
       ]
     }));
   };
@@ -2458,8 +2501,228 @@ export default function CreateQuotation() {
   const getTotalTax = () => formData.items.reduce((sum, item) => sum + item.taxAmount, 0);
   const getGrandTotal = () => formData.items.reduce((sum, item) => sum + item.totalAmount, 0);
 
+  const formatQty = (q: number) => (Number.isInteger(q) ? String(q) : q.toFixed(2));
+  const formatMoney = (n: number) =>
+    `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const filledItemCount = formData.items.filter((i) => i.itemCode || i.itemName).length;
+
+  /* ───── NEW: styles for summary card + buttons ───── */
+  const summaryCardStyle: React.CSSProperties = {
+    width: '100%',
+    maxWidth: '380px',
+    marginLeft: 'auto',
+    background: 'var(--card-bg, #ffffff)',
+    border: '1px solid var(--border-color, #e2e8f0)',
+    borderRadius: '12px',
+    boxShadow: '0 2px 10px var(--shadow-color, rgba(15, 23, 42, 0.06))',
+    overflow: 'hidden',
+    fontFamily: 'inherit',
+  };
+
+  const summaryHeaderStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '10px 16px',
+    background: 'var(--layout-bg, #f8fafc)',
+    borderBottom: '1px solid var(--border-color, #e2e8f0)',
+    fontSize: '11px',
+    fontWeight: 700,
+    letterSpacing: '0.6px',
+    textTransform: 'uppercase',
+    color: 'var(--text-secondary, #64748b)',
+  };
+
+  const qtyBoxStyle: React.CSSProperties = {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2px',
+    padding: '10px 8px',
+    borderRadius: '10px',
+    border: '1px solid var(--border-color, #e2e8f0)',
+    background: 'var(--layout-bg, #f8fafc)',
+  };
+
+  const qtyLabelStyle: React.CSSProperties = {
+    fontSize: '10px',
+    fontWeight: 600,
+    letterSpacing: '0.5px',
+    textTransform: 'uppercase',
+    color: 'var(--text-secondary, #64748b)',
+  };
+
+  const qtyValueStyle: React.CSSProperties = {
+    fontSize: '22px',
+    fontWeight: 700,
+    lineHeight: 1.1,
+    color: 'var(--primary-color, #2563eb)',
+  };
+
+  const summaryRowStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '8px 0',
+    fontSize: '13px',
+    borderBottom: '1px dashed var(--border-color, #e2e8f0)',
+  };
+
+  const summaryLabelStyle: React.CSSProperties = {
+    color: 'var(--text-secondary, #64748b)',
+    fontWeight: 500,
+  };
+
+  const summaryValueStyle: React.CSSProperties = {
+    color: 'var(--text-primary, #0f172a)',
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+  };
+
+  const actionsWrapStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: '12px',
+    marginTop: '20px',
+    paddingTop: '16px',
+    borderTop: '1px solid var(--border-color, #e2e8f0)',
+  };
+
+  const cancelBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    padding: '9px 22px',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: saving ? 'not-allowed' : 'pointer',
+    background: 'var(--card-bg, #ffffff)',
+    border: '1px solid var(--border-color, #cbd5e1)',
+    color: 'var(--text-secondary, #475569)',
+    transition: 'all 0.15s',
+  };
+
+  const primaryBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    padding: '9px 24px',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: saving ? 'not-allowed' : 'pointer',
+    opacity: saving ? 0.75 : 1,
+    background: 'var(--primary-gradient, linear-gradient(135deg, #2563eb 0%, #1e40af 100%))',
+    border: 'none',
+    color: '#ffffff',
+    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.3)',
+    transition: 'all 0.15s',
+  };
+
+  const addPaymentBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    marginTop: '10px',
+    padding: '7px 14px',
+    borderRadius: '8px',
+    fontSize: '12px',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+    background: 'transparent',
+    border: '1px dashed var(--primary-color, #2563eb)',
+    color: 'var(--primary-color, #2563eb)',
+    transition: 'all 0.15s',
+  };
+
   return (
     <div className={`cq-page ${theme}-theme`}>
+      {/* NEW: Large image preview (lightbox) */}
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 100000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            cursor: 'zoom-out',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'relative',
+              background: 'var(--card-bg, #ffffff)',
+              borderRadius: '14px',
+              padding: '16px',
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+              cursor: 'default',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewImage(null)}
+              aria-label="Close preview"
+              style={{
+                position: 'absolute',
+                top: '-12px',
+                right: '-12px',
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                border: 'none',
+                background: '#ef4444',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+              }}
+            >
+              <FaTimes size={14} />
+            </button>
+            <img
+              src={previewImage.src}
+              alt={previewImage.name}
+              style={{
+                maxWidth: '80vw',
+                maxHeight: '75vh',
+                objectFit: 'contain',
+                borderRadius: '8px',
+                background: 'var(--layout-bg, #f8fafc)',
+              }}
+            />
+            {previewImage.name && (
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}>
+                {previewImage.name}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {showValidationSummary && validationErrors.length > 0 && (
         <div className="cq-modal-overlay" onClick={() => setShowValidationSummary(false)}>
           <div className="cq-validation-modal" onClick={(e) => e.stopPropagation()}>
@@ -2780,6 +3043,7 @@ export default function CreateQuotation() {
                   <tr>
                     <th className="cq-col-sno">#</th>
                     <th className="cq-col-code">Item Code <span className="cq-required">*</span></th>
+                    <th className="cq-col-image" style={{ width: '52px', textAlign: 'center' }}>Image</th>
                     <th className="cq-col-name">Item Name</th>
                     <th className="cq-col-hsn">HSN</th>
                     <th className="cq-col-qty">Qty <span className="cq-required">*</span></th>
@@ -2808,6 +3072,67 @@ export default function CreateQuotation() {
                           disabled={isViewMode}
                         />
                         {errors[`item_${index}_code`] && <span className="cq-error-text">{errors[`item_${index}_code`]}</span>}
+                      </td>
+                      <td className="cq-col-image" style={{ textAlign: 'center' }}>
+                        {item.image ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewImage({
+                                src: getItemImageUrl(item.image),
+                                name: item.itemName || item.itemCode || '',
+                              })
+                            }
+                            title="Click to view large image"
+                            style={{
+                              width: 38,
+                              height: 38,
+                              padding: 0,
+                              borderRadius: 6,
+                              border: '1px solid var(--border-color, #e2e8f0)',
+                              background: 'var(--layout-bg, #f8fafc)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              overflow: 'hidden',
+                              margin: '0 auto',
+                              cursor: 'zoom-in',
+                              transition: 'transform 0.15s, box-shadow 0.15s',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'scale(1.08)';
+                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'scale(1)';
+                              e.currentTarget.style.boxShadow = 'none';
+                            }}
+                          >
+                            <img
+                              src={getItemImageUrl(item.image)}
+                              alt={item.itemName || item.itemCode}
+                              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                            />
+                          </button>
+                        ) : (
+                          <div
+                            style={{
+                              width: 38,
+                              height: 38,
+                              borderRadius: 6,
+                              border: '1px solid var(--border-color, #e2e8f0)',
+                              background: 'var(--layout-bg, #f8fafc)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              margin: '0 auto',
+                            }}
+                            title={item.itemName || item.itemCode || ''}
+                          >
+                            <FaBox size={14} style={{ color: 'var(--text-secondary, #94a3b8)' }} />
+                          </div>
+                        )}
                       </td>
                       <td className="cq-col-name">
                         <input
@@ -3051,7 +3376,6 @@ export default function CreateQuotation() {
                               min="0"
                               max="100"
                               className="cq-table-input"
-                              ref={setRef(`payment_${index}_portion`)}
                               readOnly={isViewMode}
                             />
                           </td>
@@ -3064,8 +3388,9 @@ export default function CreateQuotation() {
                                 type="button"
                                 className="cq-remove-btn"
                                 onClick={() => removePaymentSchedule(index)}
+                                title="Delete payment row"
                               >
-                                <FaTrash size={10} />
+                                <FaTrash size={11} />
                               </button>
                             )}
                           </td>
@@ -3074,84 +3399,136 @@ export default function CreateQuotation() {
                     </tbody>
                   </table>
                 </div>
-
                 {!isViewMode && (
-                  <button type="button" className="cq-add-btn" onClick={addPaymentSchedule} style={{ marginTop: '8px' }}>
-                    <FaPlus size={9} /> Add Schedule
+                  <button
+                    type="button"
+                    style={addPaymentBtnStyle}
+                    onClick={addPaymentSchedule}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'var(--nav-hover, #eff6ff)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                    }}
+                  >
+                    <FaPlus size={9} /> Add Payment Row
                   </button>
                 )}
               </div>
-
-              <div className="cq-section" style={{ borderBottom: 'none' }}>
-                <div className="cq-section-header">
-                  <FaFileAlt className="cq-section-icon" />
-                  <span>Terms and Conditions</span>
-                </div>
-                <div className="cq-field-full">
-                  <label className="cq-label">Term Details</label>
-                  <textarea
-                    name="termDetails"
-                    value={formData.termDetails}
-                    onChange={handleInputChange}
-                    rows={2}
-                    placeholder="Enter terms and conditions..."
-                    className="cq-textarea"
-                    ref={setRef('termDetails')}
-                    readOnly={isViewMode}
-                  />
-                </div>
-              </div>
             </div>
 
+            {/* ───── Summary card with quantity boxes ───── */}
             <div className="cq-bottom-right">
-              <div className="cq-detail-card cq-summary-card">
-                <div className="cq-card-header">
-                  <FaCalculator size={14} />
-                  <span>Financial Summary</span>
+              <div style={summaryCardStyle}>
+                <div style={summaryHeaderStyle}>
+                  <FaCalculator size={12} />
+                  <span>Order Summary</span>
                 </div>
-                <div className="cq-card-content">
-                  <div className="cq-summary-grid">
-                    <div className="cq-summary-item">
-                      <span className="cq-summary-label">Total Items</span>
-                      <span className="cq-summary-value">{formData.items.filter(i => i.itemCode).length}</span>
+
+                <div style={{ padding: '14px 16px 16px' }}>
+                  {/* Quantity boxes */}
+                  <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
+                    <div style={qtyBoxStyle}>
+                      <span style={qtyLabelStyle}>Total Qty</span>
+                      <span style={qtyValueStyle}>{formatQty(getTotalQty())}</span>
                     </div>
-                    <div className="cq-summary-item">
-                      <span className="cq-summary-label">Total Quantity</span>
-                      <span className="cq-summary-value">{getTotalQty()}</span>
+                    <div style={qtyBoxStyle}>
+                      <span style={qtyLabelStyle}>Line Items</span>
+                      <span style={{ ...qtyValueStyle, color: 'var(--text-primary, #0f172a)' }}>{filledItemCount}</span>
                     </div>
-                    <div className="cq-summary-item">
-                      <span className="cq-summary-label">Sub Total</span>
-                      <span className="cq-summary-value">₹{getTotalAmount().toFixed(2)}</span>
-                    </div>
-                    <div className="cq-summary-item">
-                      <span className="cq-summary-label">Total Tax</span>
-                      <span className="cq-summary-value">₹{getTotalTax().toFixed(2)}</span>
-                    </div>
-                    <div className="cq-summary-grand">
-                      <span className="cq-summary-grand-label">Grand Total</span>
-                      <span className="cq-summary-grand-value">₹{getGrandTotal().toFixed(2)}</span>
-                    </div>
+                  </div>
+
+                  <div style={summaryRowStyle}>
+                    <span style={summaryLabelStyle}>Base Amount</span>
+                    <span style={summaryValueStyle}>{formatMoney(getTotalAmount())}</span>
+                  </div>
+                  <div style={summaryRowStyle}>
+                    <span style={summaryLabelStyle}>CGST</span>
+                    <span style={summaryValueStyle}>{formatMoney(formData.cgstTotal)}</span>
+                  </div>
+                  <div style={summaryRowStyle}>
+                    <span style={summaryLabelStyle}>SGST</span>
+                    <span style={summaryValueStyle}>{formatMoney(formData.sgstTotal)}</span>
+                  </div>
+
+                  {/* Grand total highlight */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginTop: '12px',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: 'var(--nav-hover, #eff6ff)',
+                      border: '1px solid var(--primary-color, #2563eb)',
+                    }}
+                  >
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--primary-color, #2563eb)' }}>
+                      Grand Total
+                    </span>
+                    <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--primary-color, #2563eb)', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatMoney(getGrandTotal())}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginTop: '10px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span style={summaryLabelStyle}>Rounded Total</span>
+                    <span style={{ ...summaryValueStyle, fontSize: '14px' }}>{formatMoney(formData.roundedTotal)}</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Form Actions */}
-          <div className="cq-form-footer">
-            <button type="button" className="cq-btn cq-btn-cancel" onClick={handleCancel}>
-              <FaTimes size={11} /> {isViewMode ? 'Back' : 'Cancel'}
-            </button>
-            <button type="button" className="cq-btn cq-btn-print" onClick={() => window.print()}>
-              <FaPrint size={11} /> Print
-            </button>
-            {!isViewMode && (
-              <button type="submit" className="cq-btn cq-btn-submit" disabled={saving}>
-                {saving && <FaSpinner className="cq-spinning" size={11} />}
-                <FaPaperPlane size={11} /> {isEditMode ? 'Update' : 'Submit'}
+          {/* Action Buttons - bottom right */}
+          {!isViewMode && (
+            <div style={actionsWrapStyle}>
+              <button
+                type="button"
+                style={cancelBtnStyle}
+                onClick={handleCancel}
+                disabled={saving}
+                onMouseEnter={(e) => {
+                  if (!saving) e.currentTarget.style.background = 'var(--layout-bg, #f1f5f9)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'var(--card-bg, #ffffff)';
+                }}
+              >
+                <FaTimes size={11} /> Cancel
               </button>
-            )}
-          </div>
+              <button
+                type="submit"
+                style={primaryBtnStyle}
+                disabled={saving}
+                onMouseEnter={(e) => {
+                  if (!saving) e.currentTarget.style.transform = 'translateY(-1px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
+              >
+                {saving ? (
+                  <>
+                    <FaSpinner className="cq-spinning" size={12} /> Saving...
+                  </>
+                ) : (
+                  <>
+                    <FaFileAlt size={12} /> {isEditMode ? 'Update Quotation' : 'Create Quotation'}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>
