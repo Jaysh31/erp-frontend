@@ -1987,6 +1987,7 @@ export default function CreateSalesOrder() {
           rawTaxId: item.tax_id ?? item.taxId,
           rawTaxType: item.tax_type ?? item.taxType,
           rawTaxRate: item.tax_rate ?? item.gst_rate,
+          
         };
       });
 

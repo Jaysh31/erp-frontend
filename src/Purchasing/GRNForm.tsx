@@ -11,6 +11,9 @@
 //        - try many possible field names for both the flag and the amount
 //        - safely coerce numbers/strings/booleans/null
 //        - fall back to inferring "free" from the amount if the flag is missing
+// NEW:   Image column added to the item rows. The image is loaded from
+//        ${ITEM_IMAGE_BASE_URL}/items/{itemId}/{itemId}_profile1.png?location=azure
+//        Click a thumbnail to open a larger preview.
 
 import { useState, useEffect, type FormEvent, useRef } from "react";
 import { useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
@@ -43,12 +46,22 @@ import {
   FaGlobeAsia,
   FaBuilding,
   FaStickyNote,
-  FaBoxes
+  FaBoxes,
+  FaImage
 } from 'react-icons/fa';
 import "./GRNForm.css";
 import { PageLoader } from '../components/PageLoader';
 import { useAdminTheme } from '../admin-theme/AdminThemeContext';
 import api from '../services/api';
+
+// ─── Item Image Config ───────────────────────────────────────────────── 
+const ITEM_IMAGE_BASE_URL = 'https://erp.sculptortechpvtltd.com/api/getimage';
+
+// Builds e.g. https://erp.sculptortechpvtltd.com/api/getimage/items/424/424_profile1.png?location=azure
+const getItemImageUrl = (itemId?: number | string | null): string => {
+  if (itemId === undefined || itemId === null || itemId === '') return '';
+  return `${ITEM_IMAGE_BASE_URL}/items/${itemId}/${itemId}_profile1.png?location=azure`;
+};
 
 // ─── DigitInput Component ────────────────────────────────────────────── 
 interface DigitInputProps {
@@ -718,6 +731,12 @@ export default function GRNForm() {
   const [] = useState<ItemMaster[]>([]);
   const [] = useState<boolean>(false);
 
+  // ─── Item Image States ─────────────────────────────────────────────── 
+  // Tracks which item ids failed to load an image so we can show a placeholder.
+  const [failedImages, setFailedImages] = useState<{ [itemId: string]: boolean }>({});
+  // Currently previewed image (click on thumbnail to open a larger view).
+  const [imagePreview, setImagePreview] = useState<{ url: string; title: string } | null>(null);
+
   // ─── View Mode Badge ────────────────────────────────────────────────── 
  
 
@@ -1361,6 +1380,16 @@ export default function GRNForm() {
       }));
     }
   }, [warehouses, formData.warehouse, formData.warehouseId]);
+
+  // ─── Close image preview with Escape ──────────────────────────────── 
+  useEffect(() => {
+    if (!imagePreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setImagePreview(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [imagePreview]);
 
   // ─── Fetch GRN Data for Edit ────────────────────────────────────── 
   const fetchGRNData = async (
@@ -2871,6 +2900,79 @@ export default function GRNForm() {
     );
   };
 
+  // ─── Render Image Preview Modal ──────────────────────────────────── 
+  const renderImagePreview = () => {
+    if (!imagePreview) return null;
+
+    return (
+      <div
+        onClick={() => setImagePreview(null)}
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.65)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 10001,
+          padding: '20px',
+        }}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            background: theme === 'dark-theme' ? '#1e1e2f' : '#ffffff',
+            borderRadius: '12px',
+            padding: '16px',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+            <span style={{
+              fontSize: '14px',
+              fontWeight: 600,
+              color: theme === 'dark-theme' ? '#e5e7eb' : '#111827',
+            }}>
+              {imagePreview.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setImagePreview(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: '22px',
+                lineHeight: 1,
+                cursor: 'pointer',
+                color: theme === 'dark-theme' ? '#9ca3af' : '#6b7280',
+              }}
+            >
+              ×
+            </button>
+          </div>
+          <img
+            src={imagePreview.url}
+            alt={imagePreview.title}
+            style={{
+              maxWidth: '80vw',
+              maxHeight: '75vh',
+              objectFit: 'contain',
+              borderRadius: '8px',
+            }}
+          />
+        </div>
+      </div>
+    );
+  };
+
 
   if (loading) {
     return (
@@ -2889,6 +2991,7 @@ export default function GRNForm() {
       <div className="grnf-inner">
 
         {renderAddItemPopup()}
+        {renderImagePreview()}
 
         {showSuccessModal && (
           <div className="grnf-modal-overlay" onClick={() => setShowSuccessModal(false)}>
@@ -3728,6 +3831,7 @@ export default function GRNForm() {
                           <th className="grnf-ith">#</th>
                           <th className="grnf-ith ">Item Code <span className="grnf-required">*</span></th>
                           <th className="grnf-ith">Item Name <span className="grnf-required">*</span></th>
+                          <th className="grnf-ith">Image</th>
                           <th className=" grnf-ith">HSN</th>
                           <th className="grnf-ith">Ordered Qty</th>
                           <th className="grnf-ith">Received Qty <span className="grnf-required">*</span></th>
@@ -3755,6 +3859,12 @@ export default function GRNForm() {
                           function selectItem(item: ItemMaster) {
                             handleSelectItem(index, item);
                           }
+
+                          // Image for this row (uses the Item Master id)
+                          const rowImageId = item.itemId ?? resolveItemMasterId(item);
+                          const rowImageUrl = getItemImageUrl(rowImageId);
+                          const rowImageKey = rowImageId !== undefined && rowImageId !== null ? String(rowImageId) : '';
+                          const rowImageFailed = !rowImageUrl || (rowImageKey !== '' && failedImages[rowImageKey]);
 
                           return (
                             <tr key={item.id} className="pif-itr pof-itr">
@@ -3965,6 +4075,52 @@ export default function GRNForm() {
                                   placeholder="Item name"
                                   disabled={submitting}
                                 />
+                              </td>
+                              <td className="pif-itd pof-itd" data-label="Image">
+                                {rowImageFailed ? (
+                                  <div
+                                    title={rowImageUrl ? 'Image not available' : 'Select an item to see its image'}
+                                    style={{
+                                      width: '40px',
+                                      height: '40px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      borderRadius: '6px',
+                                      border: `1px dashed ${theme === 'dark-theme' ? '#3a3a4a' : '#d1d5db'}`,
+                                      background: theme === 'dark-theme' ? '#2a2a3a' : '#f9fafb',
+                                      color: theme === 'dark-theme' ? '#6b7280' : '#9ca3af',
+                                    }}
+                                  >
+                                    <FaImage size={16} />
+                                  </div>
+                                ) : (
+                                  <img
+                                    key={rowImageUrl}
+                                    src={rowImageUrl}
+                                    alt={item.itemName || item.itemCode || 'Item'}
+                                    loading="lazy"
+                                    title="Click to enlarge"
+                                    onClick={() => setImagePreview({
+                                      url: rowImageUrl,
+                                      title: item.itemName || item.itemCode || 'Item image',
+                                    })}
+                                    onError={() => {
+                                      if (rowImageKey) {
+                                        setFailedImages(prev => ({ ...prev, [rowImageKey]: true }));
+                                      }
+                                    }}
+                                    style={{
+                                      width: '40px',
+                                      height: '40px',
+                                      objectFit: 'cover',
+                                      borderRadius: '6px',
+                                      border: `1px solid ${theme === 'dark-theme' ? '#3a3a4a' : '#e5e7eb'}`,
+                                      cursor: 'zoom-in',
+                                      display: 'block',
+                                    }}
+                                  />
+                                )}
                               </td>
                               <td className="pif-itd pof-itd" data-label="HSN">
                                 {isViewMode ? (
