@@ -9,7 +9,7 @@ import {
   FaUser, FaCreditCard, FaCalendarAlt,
   FaBuilding, FaPhone, FaEnvelope,
   FaClipboardList, FaCalculator, FaChevronDown,
-  FaPrint, FaPaperPlane,
+ 
   FaCopy, FaBox
 } from 'react-icons/fa';
 import { useAdminTheme } from '../../admin-theme/AdminThemeContext';
@@ -2498,7 +2498,6 @@ export default function CreateQuotation() {
 
   const getTotalQty = () => formData.items.reduce((sum, item) => sum + item.quantity, 0);
   const getTotalAmount = () => formData.items.reduce((sum, item) => sum + item.amount, 0);
-  const getTotalTax = () => formData.items.reduce((sum, item) => sum + item.taxAmount, 0);
   const getGrandTotal = () => formData.items.reduce((sum, item) => sum + item.totalAmount, 0);
 
   const formatQty = (q: number) => (Number.isInteger(q) ? String(q) : q.toFixed(2));

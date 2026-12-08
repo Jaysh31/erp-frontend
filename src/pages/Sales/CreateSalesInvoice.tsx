@@ -1918,7 +1918,7 @@ const MultiDeliveryChallanSelect: React.FC<MultiDeliveryChallanSelectProps> = ({
         }
         if (dcList.length > 0) {
           const mappedDCs: DeliveryChallanData[] = dcList.map((dc: any) => ({
-            id: dc.name || dc.id || '',
+            id: String(dc.name || dc.id || ''),
             customer_id: dc.customer_id?.toString() || '',
             customer_name: dc.customer_name || '',
             customer_code: dc.customer_code || '',
@@ -3451,8 +3451,11 @@ const fetchDeliveryNoteQCStatus = async (customerId: string) => {
 
     let autoFilledCustomer: Customer | null = null;
 
-    const customerInList = customers.find(c => c.id === firstCustomer.customer_id || c.code === firstCustomer.customer_code);
-
+    const customerInList =
+    customers.find(c => c.id === String(firstCustomer.customer_id)) ||
+    (firstCustomer.customer_code
+      ? customers.find(c => c.code === firstCustomer.customer_code)
+      : undefined);
     if (customerInList) {
       autoFilledCustomer = customerInList;
     } else if (firstCustomer.customer_details) {
@@ -5223,8 +5226,11 @@ if (isEditMode && id) {
                           onSearch={handleItemSearch}
                           loading={isLoadingItems}
                           error={!!errors[`item_${index}_code`]}
-                          stockInfo={{ status: item.stockStatus || 'unknown', availableQty: item.availableQty }}
-                        />
+                          stockInfo={
+                            hasDeliveryChallan && item.deliveryChallanId
+                              ? undefined
+                              : { status: item.stockStatus || 'unknown', availableQty: item.availableQty }
+                          }                        />
                       </td>
                       <td className="nsb-col-name">
                         <input

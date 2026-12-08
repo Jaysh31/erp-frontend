@@ -27,6 +27,27 @@ import "./WorkOrderForm.css";
 import { useAdminTheme } from "../../admin-theme/AdminThemeContext";
 import api from "../../services/api";
 import { createPortal } from "react-dom";
+const IMAGE_BASE_URL = "https://erp.sculptortechpvtltd.com/api/getimage";
+
+const extractRelativePath = (url: string | null): string | null => {
+  if (!url) return null;
+  try {
+    return new URL(url, window.location.origin).pathname || null;
+  } catch {
+    return url.startsWith("/") ? url : `/${url}`;
+  }
+};
+
+const getImageUrl = (imagePath: string | null): string | null => {
+  if (!imagePath) return null;
+  let path = imagePath.trim();
+  if (/^https?:\/\//i.test(path)) {
+    try { path = new URL(path).pathname; } catch { return null; }
+  }
+  path = path.replace(/^\/api\/getimage\//i, "").replace(/^\/sculpt-erp\//i, "").replace(/^\/+/, "");
+  if (!path) return null;
+  return `${IMAGE_BASE_URL}/${path}${path.includes("?") ? "&" : "?"}location=azure`;
+};
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1540,7 +1561,12 @@ export default function WorkOrderForm() {
               operations: prev.operations,
               required_items: prev.required_items,
             }));
-
+            if (d.image) {
+              setWo(prev => ({
+                ...prev,
+                media_files: [{ id: "saved-image", type: "image", url: d.image, name: "Work order image" }],
+              }));
+            }
             if (d.grn_id) {
               try {
                 if (grnDetailRaw) {
@@ -1957,26 +1983,48 @@ export default function WorkOrderForm() {
   const uploadMediaFiles = async (files: File[], workOrderId: number) => {
     if (files.length === 0) return;
     setUploadingMedia(true);
-    const formData = new FormData();
-    files.forEach((file) => formData.append("file", file));
-
-    formData.append("type", "wo");
-    formData.append("woID", String(workOrderId));
-
+    const uploaded: WorkOrderData["media_files"] = [];
     try {
-      const response = await api.post("/uploadmedia", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      if (response.data?.success === 1) {
-        const uploadedFiles = response.data.data || [];
-        setWo(prev => ({
-          ...prev,
-          media_files: [...prev.media_files, ...uploadedFiles],
-        }));
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("woID", String(workOrderId));
+        fd.append("type", "wo");                 // ✅ was "workorder" -> caused "Missing ID for type"
+        fd.append("location", "azure");
+  
+        const res = await api.post("/uploadmedia", fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+  
+        if (res.data?.success === 1) {
+          const rel = extractRelativePath(res.data.fileUrl);
+          if (rel) {
+            uploaded.push({
+              id: uid(),
+              type: file.type.startsWith("video") ? "video" : "image",
+              url: rel,
+              name: file.name,
+            });
+          }
+        } else {
+          setApiError(res.data?.message || "Media upload failed");
+        }
       }
-    } catch (err) {
+  
+      if (uploaded.length > 0) {
+        const existing = wo.media_files.find(m => m.type === "image")?.url;
+        setWo(prev => ({ ...prev, media_files: [...prev.media_files, ...uploaded] }));
+  
+        // Save the first image path on the work order record
+        const imagePath = existing ?? uploaded.find(u => u.type === "image")?.url;
+        if (imagePath && !existing) {
+          const { operations, items, ...rest } = buildPayload();
+          await api.put("/work-order", { ...rest, id: workOrderId, image: imagePath });
+        }
+      }
+    } catch (err: any) {
       console.error("Error uploading media:", err);
-      setApiError("Failed to upload media files");
+      setApiError(err?.response?.data?.message || "Failed to upload media files");
     } finally {
       setUploadingMedia(false);
     }
@@ -2487,7 +2535,7 @@ const handleCompleteWorkOrder = async () => {
     additional_operating_cost: wo.additional_operating_cost,
     corrective_operation_cost: wo.corrective_operation_cost,
     total_operating_cost: wo.planned_operating_cost + wo.corrective_operation_cost + wo.additional_operating_cost,
-    image: "",
+    image: wo.media_files.find(m => m.type === "image")?.url ?? "",
     item_name: wo.item_name,
     stock_uom: wo.stock_uom,
     description: "",
@@ -3413,8 +3461,7 @@ const handleCompleteWorkOrder = async () => {
                       {pendingMedia.map((file) => (
                         <div key={file.id} className="wof-media-item">
                           {file.type === "image" ? (
-                            <img src={file.url} alt={file.name} className="wof-media-preview" />
-                          ) : (
+                            <img src={getImageUrl(file.url) || file.url} alt={file.name} className="wof-media-preview" />                          ) : (
                             <video src={file.url} className="wof-media-preview" controls />
                           )}
                           <span style={{
@@ -3426,11 +3473,11 @@ const handleCompleteWorkOrder = async () => {
                       ))}
                       {wo.media_files.map((file) => (
                         <div key={file.id} className="wof-media-item">
-                          {file.type === "image" ? (
-                            <img src={file.url} alt={file.name} className="wof-media-preview" />
-                          ) : (
-                            <video src={file.url} className="wof-media-preview" controls />
-                          )}
+                      {file.type === "image" ? (
+      <img src={getImageUrl(file.url) || file.url} alt={file.name} className="wof-media-preview" />
+    ) : (
+      <video src={getImageUrl(file.url) || file.url} className="wof-media-preview" controls />
+    )}
                           <button
                             type="button"
                             className="wof-media-delete"
@@ -3741,37 +3788,37 @@ const handleCompleteWorkOrder = async () => {
                   </div>
 
                   {(pendingMedia.length > 0 || wo.media_files.length > 0) && (
-                    <div className="wof-media-gallery">
-                      {pendingMedia.map((file) => (
-                        <div key={file.id} className="wof-media-item">
-                          {file.type === "image" ? (
-                            <img src={file.url} alt={file.name} className="wof-media-preview" />
-                          ) : (
-                            <video src={file.url} className="wof-media-preview" controls />
-                          )}
-                          <span style={{
-                            position: "absolute", top: 4, left: 4, fontSize: 10, fontWeight: 600,
-                            background: "#fbbf24", color: "#78350f", padding: "1px 6px", borderRadius: 3,
-                          }}>Pending</span>
-                          <button type="button" className="wof-media-delete" onClick={() => removePendingMedia(file.id)}>×</button>
-                        </div>
-                      ))}
-                      {wo.media_files.map((file) => (
-                        <div key={file.id} className="wof-media-item">
-                          {file.type === "image" ? (
-                            <img src={file.url} alt={file.name} className="wof-media-preview" />
-                          ) : (
-                            <video src={file.url} className="wof-media-preview" controls />
-                          )}
-                          <button
-                            type="button"
-                            className="wof-media-delete"
-                            onClick={() => setWo(prev => ({ ...prev, media_files: prev.media_files.filter(f => f.id !== file.id) }))}
-                          >×</button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+  <div className="wof-media-gallery">
+    {pendingMedia.map((file) => (
+      <div key={file.id} className="wof-media-item">
+        {file.type === "image" ? (
+          <img src={file.url} alt={file.name} className="wof-media-preview" />
+        ) : (
+          <video src={file.url} className="wof-media-preview" controls />
+        )}
+        <span style={{
+          position: "absolute", top: 4, left: 4, fontSize: 10, fontWeight: 600,
+          background: "#fbbf24", color: "#78350f", padding: "1px 6px", borderRadius: 3,
+        }}>Pending</span>
+        <button type="button" className="wof-media-delete" onClick={() => removePendingMedia(file.id)}>×</button>
+      </div>
+    ))}
+    {wo.media_files.map((file) => (
+      <div key={file.id} className="wof-media-item">
+        {file.type === "image" ? (
+          <img src={getImageUrl(file.url) || file.url} alt={file.name} className="wof-media-preview" />
+        ) : (
+          <video src={getImageUrl(file.url) || file.url} className="wof-media-preview" controls />
+        )}
+        <button
+          type="button"
+          className="wof-media-delete"
+          onClick={() => setWo(prev => ({ ...prev, media_files: prev.media_files.filter(f => f.id !== file.id) }))}
+        >×</button>
+      </div>
+    ))}
+  </div>
+)}
                 </div>
               )}
 
