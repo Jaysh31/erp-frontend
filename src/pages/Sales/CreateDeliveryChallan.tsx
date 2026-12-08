@@ -3501,7 +3501,44 @@ const NewDeliveryChallan: React.FC = () => {
         newErrors[`item_${index}_qty`] = 'Quantity must be greater than 0';
       }
     });
-    
+
+    // ===== STOCK CHECK: block DC if qty exceeds actual stock (new DC only) =====
+    if (!isEditMode) {
+      const required: Record<string, { code: string; qty: number; rows: number[] }> = {};
+      items.forEach((item, index) => {
+        if (item.type === 'service' || !item.itemCode || item.quantity <= 0) return;
+        const key = item.itemCode.toUpperCase();
+        if (!required[key]) required[key] = { code: item.itemCode, qty: 0, rows: [] };
+        required[key].qty += item.quantity;
+        required[key].rows.push(index);
+      });
+
+      const shortages: string[] = [];
+
+      Object.entries(required).forEach(([key, { code, qty, rows }]) => {
+        const records = inventoryMap[key];
+        const available = records && records.length > 0
+          ? Math.max(...records.map(r => r.actual_qty || 0))
+          : 0;
+
+        if (qty > available) {
+          shortages.push(`${code} (required: ${qty}, available: ${available})`);
+          rows.forEach(i => {
+            newErrors[`item_${i}_qty`] = `Only ${available} in stock`;
+          });
+        }
+      });
+
+      if (shortages.length > 0) {
+        newErrors.items = `Insufficient stock for: ${shortages.join(', ')}. Please produce the required quantity to make the DC.`;
+        toast.error(
+          `Insufficient stock — please produce the required quantity to make the DC.\n${shortages.join('\n')}`,
+          { duration: 6000 }
+        );
+      }
+    }
+
+ 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

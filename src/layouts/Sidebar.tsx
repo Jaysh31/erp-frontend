@@ -8,7 +8,7 @@ import logo from '../assets/logo.png';
 import { UserIcon, X } from 'lucide-react';
 import { GiHumanCannonball } from 'react-icons/gi';
 import { RiQuillPenAiLine } from 'react-icons/ri';
-
+import footerLogo from '../assets/logo1.png';
 // Import storage functions
 import { getUserName, getUserEmail, getUserRole } from '../utils/storage';
 
@@ -22,10 +22,6 @@ interface SidebarProps {
   onToggleMinimize?: () => void;
 }
 
-interface AppConfiguration {
-  appName?: string;
-  logoUrl?: string;
-}
 
 interface MenuItem {
   title: string;
@@ -934,10 +930,10 @@ export default function Sidebar({
             className="erp-footer-link"
           >
             <img
-              src="/src/assets/logo1.png"
-              alt="Sculptotech Logo"
-              className="erp-footer-logo"
-            />
+  src={footerLogo}
+  alt="Sculptotech Logo"
+  className="erp-footer-logo"
+/>
             <span className="erp-footer-text">Sculpt-ERP</span>
           </a>
         </div>
